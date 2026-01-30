@@ -17,14 +17,17 @@ namespace StudentMath.Infrastructure.Xml
             {
                 var student = new Student
                 {
-                    Id = studentElement.Attribute("ID")!.Value
+                    Id = int.Parse(studentElement.Attribute("ID")!.Value), 
+                    Name = $"Student {studentElement.Attribute("ID")!.Value}"
                 };
 
                 foreach (var examElement in studentElement.Elements("Exam"))
                 {
                     var exam = new Exam
                     {
-                        Id = examElement.Attribute("Id")!.Value
+                        Id = int.Parse(examElement.Attribute("Id")!.Value),
+                        ExamDate = DateTime.UtcNow,
+                        Student = student
                     };
 
                     foreach (var taskElement in examElement.Elements("Task"))
@@ -32,14 +35,14 @@ namespace StudentMath.Infrastructure.Xml
                         var taskText = taskElement.Value.Trim();
                         var parts = taskText.Split('=');
 
-                        var task = new MathTask
+                        var taskResult = new TaskResult
                         {
-                            Id = taskElement.Attribute("id")!.Value,
+                            TaskId = taskElement.Attribute("id")!.Value,
                             Expression = parts[0].Trim(),
                             ExpectedResult = decimal.Parse(parts[1].Trim())
                         };
 
-                        exam.Tasks.Add(task);
+                        exam.Tasks.Add(taskResult);
                     }
 
                     student.Exams.Add(exam);

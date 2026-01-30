@@ -16,8 +16,8 @@ namespace StudentMath.Application.Services
         {
             var examResult = new ExamResult
             {
-                StudentId = student.Id,
-                ExamId = exam.Id
+                StudentId = student.Id.ToString(),
+                ExamId = exam.Id.ToString()
             };
 
             foreach (var task in exam.Tasks)
@@ -26,7 +26,7 @@ namespace StudentMath.Application.Services
 
                 examResult.TaskResults.Add(new TaskResult
                 {
-                    TaskId = task.Id,
+                    TaskId = task.Id.ToString(),
                     Expression = task.Expression,
                     ExpectedResult = task.ExpectedResult,
                     CalculatedResult = calculatedResult,
@@ -35,6 +35,11 @@ namespace StudentMath.Application.Services
             }
 
             return examResult;
+        }
+
+        public decimal GradeTask(string expression, decimal expectedResult)
+        {
+            return _mathEvaluator.Evaluate(expression); 
         }
     }
 }

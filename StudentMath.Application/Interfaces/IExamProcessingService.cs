@@ -4,6 +4,6 @@ namespace StudentMath.Application.Interfaces
 {
     public interface IExamProcessingService
     {
-        List<ExamResult> ProcessXml(string xmlContent);
+        Task<List<Exam>> ProcessXml(string xmlContent);
     }
 }

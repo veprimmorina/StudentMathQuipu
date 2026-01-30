@@ -1,50 +1,57 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using StudentMath.Application.Interfaces;
-using System.Text;
+using StudentMath.Domain.Entities;
 
 namespace StudentMath.Web.Pages.Teacher
 {
     public class UploadExamModel : PageModel
     {
-        private readonly IExamProcessingService _processingService;
+        private readonly IExamProcessingService _examProcessingService;
 
-        public UploadExamModel(IExamProcessingService processingService)
+        public UploadExamModel(IExamProcessingService examProcessingService)
         {
-            _processingService = processingService;
+            _examProcessingService = examProcessingService;
         }
 
         [BindProperty]
-        public IFormFile XmlFile { get; set; } = default!;
+        public IFormFile? XmlFile { get; set; }
 
-        public string? StatusMessage { get; set; }
+        public List<TaskResult>? TaskResults { get; set; }
+
+        public string? ErrorMessage { get; set; }
+
+        public void OnGet()
+        {
+        }
 
         public async Task<IActionResult> OnPostAsync()
         {
             if (XmlFile == null || XmlFile.Length == 0)
             {
-                StatusMessage = "Please select an XML file.";
+                ErrorMessage = "Please select an XML file.";
                 return Page();
-            }
-
-            string xmlContent;
-            using (var reader = new StreamReader(XmlFile.OpenReadStream(), Encoding.UTF8))
-            {
-                xmlContent = await reader.ReadToEndAsync();
             }
 
             try
             {
-                var results = _processingService.ProcessXml(xmlContent);
+                string xmlContent;
+                using (var reader = new StreamReader(XmlFile.OpenReadStream()))
+                {
+                    xmlContent = await reader.ReadToEndAsync();
+                }
 
-                StatusMessage = $"Processed {results?.Count} exams successfully.";
+                var exams = await _examProcessingService.ProcessXml(xmlContent);
+
+                TaskResults = exams.SelectMany(e => e.Tasks).ToList();
+
+                return Page();
             }
             catch (Exception ex)
             {
-                StatusMessage = $"Error: {ex.Message}";
+                ErrorMessage = $"Error processing XML: {ex.Message}";
+                return Page();
             }
-
-            return Page();
         }
     }
 }

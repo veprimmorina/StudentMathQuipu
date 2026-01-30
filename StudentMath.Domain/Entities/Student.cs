@@ -2,7 +2,10 @@
 {
     public class Student
     {
-        public string Id { get; set; } = default!;
-        public List<Exam> Exams { get; set; } = new();
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public int TeacherId { get; set; }
+        public Teacher Teacher { get; set; } = default!;
+        public ICollection<Exam> Exams { get; set; } = new List<Exam>();
     }
 }
