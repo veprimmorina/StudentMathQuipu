@@ -10,4 +10,9 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\StudentMath.Application\StudentMath.Application.csproj" />
+    <ProjectReference Include="..\StudentMath.Infrastructure\StudentMath.Infrastructure.csproj" />
+  </ItemGroup>
+
 </Project>

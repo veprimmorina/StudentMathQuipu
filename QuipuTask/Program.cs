@@ -1,8 +1,19 @@
+using StudentMath.Application.Interfaces;
+using StudentMath.Application.Services;
+using StudentMath.Infrastructure.Math;
+using StudentMath.Infrastructure.Xml;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddScoped<IExamGradingService, ExamGradingService>();
+
+builder.Services.AddScoped<IMathEvaluator, MathEvaluator>();
+builder.Services.AddScoped<IXmlExamParser, XmlExamParser>();
+builder.Services.AddScoped<IExamProcessingService, ExamProcessingService>();
+
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
