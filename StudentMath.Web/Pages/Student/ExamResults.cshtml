@@ -1,0 +1,33 @@
+﻿@page
+@model StudentMath.Web.Pages.Student.ExamResultsModel
+@{
+    ViewData["Title"] = "Student Exam Results";
+}
+
+<h2>Exam Results</h2>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Task ID</th>
+            <th>Expression</th>
+            <th>Expected Result</th>
+            <th>Calculated Result</th>
+            <th>Correct?</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var task in Model.TaskResults)
+        {
+            <tr class="@(task.IsCorrect ? "table-success" : "table-danger")">
+                <td>@task.TaskId</td>
+                <td>@task.Expression</td>
+                <td>@task.ExpectedResult</td>
+                <td>@task.CalculatedResult</td>
+                <td>@(task.IsCorrect ? "Yes" : "No")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<p>Total Tasks: @Model.TotalTasks, Correct Tasks: @Model.CorrectTasks</p>

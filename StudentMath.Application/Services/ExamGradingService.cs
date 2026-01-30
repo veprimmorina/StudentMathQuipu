@@ -27,6 +27,7 @@ namespace StudentMath.Application.Services
                 examResult.TaskResults.Add(new TaskResult
                 {
                     TaskId = task.Id,
+                    Expression = task.Expression,
                     ExpectedResult = task.ExpectedResult,
                     CalculatedResult = calculatedResult,
                     IsCorrect = calculatedResult == task.ExpectedResult

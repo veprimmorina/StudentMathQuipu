@@ -1,0 +1,19 @@
+﻿@page
+@model StudentMath.Web.Pages.Teacher.UploadExamModel
+@{
+    ViewData["Title"] = "Upload Exams";
+}
+
+<h2>Upload Exams (XML)</h2>
+
+<form method="post" enctype="multipart/form-data">
+    <div class="mb-3">
+        <input type="file" asp-for="XmlFile" class="form-control" />
+    </div>
+    <button type="submit" class="btn btn-primary">Upload & Grade</button>
+</form>
+
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="alert alert-info mt-3">@Model.StatusMessage</div>
+}
