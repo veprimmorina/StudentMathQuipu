@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using StudentMath.Application.Interfaces;
@@ -5,6 +6,7 @@ using StudentMath.Domain.Entities;
 
 namespace StudentMath.Web.Pages.Teacher
 {
+    [Authorize(Roles = "Teacher")]
     public class UploadExamModel : PageModel
     {
         private readonly IExamProcessingService _examProcessingService;

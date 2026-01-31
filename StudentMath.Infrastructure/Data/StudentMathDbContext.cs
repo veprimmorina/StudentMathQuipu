@@ -1,9 +1,11 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using StudentMath.Domain.Entities;
+using StudentMath.Infrastructure.Identity;
 
 namespace StudentMath.Infrastructure.Data
 {
-    public class StudentMathDbContext : DbContext
+    public class StudentMathDbContext : IdentityDbContext<ApplicationUser>
     {
         public StudentMathDbContext(DbContextOptions<StudentMathDbContext> options) : base(options)
         {
