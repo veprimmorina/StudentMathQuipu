@@ -30,19 +30,26 @@ namespace StudentMath.Application.Services
             var studentsFromXml = _xmlParser.Parse(xmlContent);
             var examsToReturn = new List<Exam>();
 
+            var studentsFromDb = (await _studentRepo.GetAllAsync())
+                .ToDictionary(s => s.Id);
+
+            var newStudents = new List<Student>();
+            var examsToInsert = new List<Exam>();
+
             foreach (var studentXml in studentsFromXml)
             {
                 int studentId = int.Parse(studentXml.Id.ToString());
 
-                var dbStudent = await _studentRepo.GetByIdAsync(studentId);
-                if (dbStudent == null)
+                if (!studentsFromDb.TryGetValue(studentId, out var dbStudent))
                 {
                     dbStudent = new Student
                     {
                         Name = $"Student {studentId}",
-                        TeacherId = 2
+                        TeacherId = 3
                     };
-                    await _studentRepo.AddAsync(dbStudent);
+
+                    newStudents.Add(dbStudent);
+                    studentsFromDb.Add(studentId, dbStudent);
                 }
 
                 foreach (var examXml in studentXml.Exams)
@@ -55,11 +62,14 @@ namespace StudentMath.Application.Services
 
                     foreach (var taskXml in examXml.Tasks)
                     {
-                        decimal calculated = _gradingService.GradeTask(taskXml.Expression, taskXml.ExpectedResult);
+                        decimal calculated = _gradingService.GradeTask(
+                            taskXml.Expression,
+                            taskXml.ExpectedResult
+                        );
 
                         examEntity.Tasks.Add(new TaskResult
                         {
-                            TaskId = taskXml.Id.ToString(), 
+                            TaskId = taskXml.Id.ToString(),
                             Expression = taskXml.Expression,
                             ExpectedResult = taskXml.ExpectedResult,
                             CalculatedResult = calculated,
@@ -67,9 +77,19 @@ namespace StudentMath.Application.Services
                         });
                     }
 
+                    examsToInsert.Add(examEntity);
                     examsToReturn.Add(examEntity);
-                    await _examRepo.AddAsync(examEntity);
                 }
+            }
+
+            if (newStudents.Count > 0)
+            {
+                await _studentRepo.AddRangeAsync(newStudents);
+            }
+
+            if (examsToInsert.Count > 0)
+            {
+                await _examRepo.AddRangeAsync(examsToInsert);
             }
 
             await _studentRepo.SaveChangesAsync();

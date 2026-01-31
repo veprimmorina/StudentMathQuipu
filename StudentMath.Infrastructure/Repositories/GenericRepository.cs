@@ -28,5 +28,10 @@ namespace StudentMath.Infrastructure.Repositories
         public virtual async Task SaveChangesAsync() => await _context.SaveChangesAsync();
 
         public virtual IQueryable<T> Query() => _dbSet.AsQueryable();
+
+        public virtual async Task AddRangeAsync(List<T> entities)
+        {
+            await _dbSet.AddRangeAsync(entities);
+        }
     }
 }

@@ -1,4 +1,6 @@
-﻿namespace StudentMath.Application.Interfaces
+﻿using StudentMath.Domain.Entities;
+
+namespace StudentMath.Application.Interfaces
 {
     public interface IGenericRepository<T> where T : class
     {
@@ -9,5 +11,6 @@
         void Remove(T entity);
         Task SaveChangesAsync();
         IQueryable<T> Query();
+        Task AddRangeAsync(List<T> entities);
     }
 }
