@@ -2,8 +2,8 @@
 {
     public class TaskResult
     {
-        public int Id { get; set; }
-        public int ExamId { get; set; }
+        public Guid Id { get; set; }  
+        public Guid ExamId { get; set; }                 
         public Exam Exam { get; set; } = default!;
         public string TaskId { get; set; } = default!;
         public string Expression { get; set; } = default!;

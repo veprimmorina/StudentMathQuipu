@@ -5,6 +5,6 @@ namespace StudentMath.Application.Interfaces
 {
     public interface IExamProcessingService
     {
-        Task<List<ExamResultDto>> ProcessXml(string xmlContent, int? teacherId, ExamProcessingMode mode);
+        Task<List<ExamResultDto>> ProcessXml(string xmlContent, Guid? teacherId, ExamProcessingMode mode);
     }
 }

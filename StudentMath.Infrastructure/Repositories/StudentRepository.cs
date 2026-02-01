@@ -9,7 +9,7 @@ namespace StudentMath.Infrastructure.Repositories
     {
         public StudentRepository(StudentMathDbContext context) : base(context) { }
 
-        public async Task<Student?> GetStudentWithExamsAsync(int studentId)
+        public async Task<Student?> GetStudentWithExamsAsync(Guid studentId)
         {
             return await _dbSet
                 .Include(s => s.Exams)
@@ -17,7 +17,7 @@ namespace StudentMath.Infrastructure.Repositories
                 .FirstOrDefaultAsync(s => s.Id == studentId);
         }
 
-        public async Task<List<Student>> GetStudentsByTeacherAsync(int teacherId)
+        public async Task<List<Student>> GetStudentsByTeacherAsync(Guid teacherId)
         {
             return await _context.Students
                 .Where(s => s.TeacherId == teacherId)

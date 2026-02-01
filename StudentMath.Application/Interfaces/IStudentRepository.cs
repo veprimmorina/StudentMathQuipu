@@ -4,7 +4,7 @@ namespace StudentMath.Application.Interfaces
 {
     public interface IStudentRepository : IGenericRepository<Student>
     {
-        Task<Student?> GetStudentWithExamsAsync(int studentId);
-        Task<List<Student>> GetStudentsByTeacherAsync(int teacherId);
+        Task<Student?> GetStudentWithExamsAsync(Guid studentId);
+        Task<List<Student>> GetStudentsByTeacherAsync(Guid teacherId);
     }
 }

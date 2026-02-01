@@ -37,11 +37,11 @@ public class ExamResultsModel : PageModel
 
         StudentResults = new StudentExamResultsViewModel
         {
-            StudentId = student.Id,
+            StudentId = student.XmlId,
             StudentName = student.Name,
             Exams = student.Exams.Select(exam => new ExamResultViewModel
             {
-                ExamId = exam.Id,
+                ExamId = exam.XmlId,
                 ExamDate = exam.ExamDate,
                 Tasks = exam.Tasks.Select(t => new TaskResult
                 {

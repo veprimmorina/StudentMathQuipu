@@ -4,6 +4,6 @@ namespace StudentMath.Application.Interfaces
 {
     public interface IStudentService
     {
-        Task<List<StudentDto>> GetStudentsByTeacherAsync(int teacherId);
+        Task<List<StudentDto>> GetStudentsByTeacherAsync(Guid teacherId);
     }
 }

@@ -17,7 +17,7 @@ namespace StudentMath.Infrastructure.Xml
             {
                 var student = new Student
                 {
-                    Id = int.Parse(studentElement.Attribute("ID")!.Value), 
+                    XmlId = int.Parse(studentElement.Attribute("ID")!.Value), 
                     Name = $"Student {studentElement.Attribute("ID")!.Value}"
                 };
 
@@ -25,7 +25,7 @@ namespace StudentMath.Infrastructure.Xml
                 {
                     var exam = new Exam
                     {
-                        Id = int.Parse(examElement.Attribute("Id")!.Value),
+                        XmlId = int.Parse(examElement.Attribute("Id")!.Value),
                         ExamDate = DateTime.UtcNow,
                         Student = student
                     };

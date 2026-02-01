@@ -12,7 +12,7 @@ namespace StudentMath.Application.Services
             _studentRepo = studentRepo;
         }
 
-        public async Task<List<StudentDto>> GetStudentsByTeacherAsync(int teacherId)
+        public async Task<List<StudentDto>> GetStudentsByTeacherAsync(Guid teacherId)
         {
             var students = await _studentRepo.GetStudentsByTeacherAsync(teacherId);
 
