@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
 using StudentMath.Application.DTO;
 using StudentMath.Application.Interfaces;
 
@@ -16,10 +17,11 @@ namespace QuipuTask.Controllers
         }
 
         [HttpPost("upload")]
-        public IActionResult UploadExam([FromBody] UploadExamRequest request)
+        public async Task<IActionResult> UploadExam([FromBody] UploadExamRequest request)
         {
-            var results = _processingService.ProcessXml(request.XmlContent);
-            return Ok(results);
+            var exams = await _processingService.ProcessXml(request.XmlContent, null);
+
+            return Ok(exams);
         }
     }
 }

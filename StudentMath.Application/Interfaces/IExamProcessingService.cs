@@ -1,9 +1,9 @@
-﻿using StudentMath.Domain.Entities;
+﻿using StudentMath.Application.DTO;
 
 namespace StudentMath.Application.Interfaces
 {
     public interface IExamProcessingService
     {
-        Task<List<Exam>> ProcessXml(string xmlContent);
+        Task<List<ExamResultDto>> ProcessXml(string xmlContent, int? teacherId);
     }
 }

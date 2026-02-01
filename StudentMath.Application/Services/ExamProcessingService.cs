@@ -1,4 +1,6 @@
-﻿using StudentMath.Application.Interfaces;
+﻿using System.Xml.Linq;
+using StudentMath.Application.DTO;
+using StudentMath.Application.Interfaces;
 using StudentMath.Domain.Entities;
 
 namespace StudentMath.Application.Services
@@ -25,10 +27,23 @@ namespace StudentMath.Application.Services
             _taskRepo = taskRepo;
         }
 
-        public async Task<List<Exam>> ProcessXml(string xmlContent)
+        public async Task<List<ExamResultDto>> ProcessXml(string xmlContent, int? teacherId)
         {
+            var document = XDocument.Parse(xmlContent);
+
+            if (teacherId == null)
+            {
+                var teacherIdAttr = document.Root?.Attribute("ID")?.Value;
+                if (string.IsNullOrWhiteSpace(teacherIdAttr) || !int.TryParse(teacherIdAttr, out int parsedTeacherId))
+                {
+                    throw new ArgumentException("Teacher ID is missing or invalid in the XML.");
+                }
+
+                teacherId = parsedTeacherId;
+            }
+
             var studentsFromXml = _xmlParser.Parse(xmlContent);
-            var examsToReturn = new List<Exam>();
+            var examsToReturn = new List<ExamResultDto>();
 
             var studentsFromDb = (await _studentRepo.GetAllAsync())
                 .ToDictionary(s => s.Id);
@@ -45,7 +60,7 @@ namespace StudentMath.Application.Services
                     dbStudent = new Student
                     {
                         Name = $"Student {studentId}",
-                        TeacherId = 3
+                        TeacherId = teacherId.Value
                     };
 
                     newStudents.Add(dbStudent);
@@ -62,10 +77,7 @@ namespace StudentMath.Application.Services
 
                     foreach (var taskXml in examXml.Tasks)
                     {
-                        decimal calculated = _gradingService.GradeTask(
-                            taskXml.Expression,
-                            taskXml.ExpectedResult
-                        );
+                        decimal calculated = _gradingService.GradeTask(taskXml.Expression);
 
                         examEntity.Tasks.Add(new TaskResult
                         {
@@ -78,7 +90,6 @@ namespace StudentMath.Application.Services
                     }
 
                     examsToInsert.Add(examEntity);
-                    examsToReturn.Add(examEntity);
                 }
             }
 
@@ -95,7 +106,26 @@ namespace StudentMath.Application.Services
             await _studentRepo.SaveChangesAsync();
             await _examRepo.SaveChangesAsync();
 
+            examsToReturn = examsToInsert.Select(exam => MapExamToDto(exam)).ToList();
+
             return examsToReturn;
+        }
+
+        private ExamResultDto MapExamToDto(Exam exam)
+        {
+            return new ExamResultDto
+            {
+                StudentId = exam.Student.Id.ToString(),
+                ExamId = exam.Id.ToString(),
+                TaskResults = exam.Tasks.Select(t => new TaskResultDto
+                {
+                    TaskId = t.TaskId,
+                    Expression = t.Expression,
+                    ExpectedResult = t.ExpectedResult,
+                    CalculatedResult = t.CalculatedResult,
+                    IsCorrect = t.IsCorrect
+                }).ToList()
+            };
         }
     }
 }

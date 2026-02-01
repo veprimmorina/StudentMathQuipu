@@ -1,7 +1,7 @@
-using StudentMath.Application.Interfaces;
-using StudentMath.Application.Services;
-using StudentMath.Infrastructure.Math;
-using StudentMath.Infrastructure.Xml;
+using Microsoft.AspNetCore.Identity;
+using StudentMath.Infrastructure;
+using StudentMath.Infrastructure.Data;
+using StudentMath.Infrastructure.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,13 +9,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddRazorPages();
 
-builder.Services.AddScoped<IExamGradingService, ExamGradingService>();
-builder.Services.AddScoped<IMathEvaluator, MathEvaluator>();
-builder.Services.AddScoped<IXmlExamParser, XmlExamParser>();
-builder.Services.AddScoped<IExamProcessingService, ExamProcessingService>();
-
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
+    .AddEntityFrameworkStores<StudentMathDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.AddStudentMathServices(builder.Configuration);
 
 var app = builder.Build();
 

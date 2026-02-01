@@ -37,7 +37,7 @@ namespace StudentMath.Application.Services
             return examResult;
         }
 
-        public decimal GradeTask(string expression, decimal expectedResult)
+        public decimal GradeTask(string expression)
         {
             return _mathEvaluator.Evaluate(expression); 
         }
