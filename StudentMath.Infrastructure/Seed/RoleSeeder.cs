@@ -10,10 +10,14 @@ namespace StudentMath.Infrastructure.Seed
             var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
 
             if (!await roleManager.RoleExistsAsync("Teacher"))
+            {
                 await roleManager.CreateAsync(new IdentityRole("Teacher"));
+            }
 
             if (!await roleManager.RoleExistsAsync("Student"))
+            {
                 await roleManager.CreateAsync(new IdentityRole("Student"));
+            }
         }
     }
 

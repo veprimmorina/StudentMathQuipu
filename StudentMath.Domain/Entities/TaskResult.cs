@@ -2,7 +2,7 @@
 {
     public class TaskResult
     {
-        public int Id { get; set; } 
+        public int Id { get; set; }
         public int ExamId { get; set; }
         public Exam Exam { get; set; } = default!;
         public string TaskId { get; set; } = default!;

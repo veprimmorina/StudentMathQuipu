@@ -1,5 +1,6 @@
 ﻿using System.Xml.Linq;
 using StudentMath.Application.DTO;
+using StudentMath.Application.Enum;
 using StudentMath.Application.Interfaces;
 using StudentMath.Domain.Entities;
 
@@ -11,77 +12,84 @@ namespace StudentMath.Application.Services
         private readonly IExamGradingService _gradingService;
         private readonly IGenericRepository<Student> _studentRepo;
         private readonly IGenericRepository<Exam> _examRepo;
-        private readonly IGenericRepository<TaskResult> _taskRepo;
 
         public ExamProcessingService(
             IXmlExamParser xmlParser,
             IExamGradingService gradingService,
             IGenericRepository<Student> studentRepo,
-            IGenericRepository<Exam> examRepo,
-            IGenericRepository<TaskResult> taskRepo)
+            IGenericRepository<Exam> examRepo)
         {
             _xmlParser = xmlParser;
             _gradingService = gradingService;
             _studentRepo = studentRepo;
             _examRepo = examRepo;
-            _taskRepo = taskRepo;
         }
 
-        public async Task<List<ExamResultDto>> ProcessXml(string xmlContent, int? teacherId)
+        public async Task<List<ExamResultDto>> ProcessXml(string xmlContent, int? teacherId, ExamProcessingMode mode)
         {
             var document = XDocument.Parse(xmlContent);
 
             if (teacherId == null)
             {
                 var teacherIdAttr = document.Root?.Attribute("ID")?.Value;
-                if (string.IsNullOrWhiteSpace(teacherIdAttr) || !int.TryParse(teacherIdAttr, out int parsedTeacherId))
-                {
-                    throw new ArgumentException("Teacher ID is missing or invalid in the XML.");
-                }
+                if (!int.TryParse(teacherIdAttr, out var parsedTeacherId))
+                    throw new ArgumentException("Teacher ID is missing or invalid.");
 
                 teacherId = parsedTeacherId;
             }
 
             var studentsFromXml = _xmlParser.Parse(xmlContent);
-            var examsToReturn = new List<ExamResultDto>();
+            var examEntities = new List<Exam>();
 
-            var studentsFromDb = (await _studentRepo.GetAllAsync())
-                .ToDictionary(s => s.Id);
+            Dictionary<int, Student> studentsFromDb = new();
 
-            var newStudents = new List<Student>();
-            var examsToInsert = new List<Exam>();
+            if (mode == ExamProcessingMode.Persist)
+            {
+                studentsFromDb = (await _studentRepo.GetAllAsync())
+                    .ToDictionary(s => s.XmlId);
+            }
 
             foreach (var studentXml in studentsFromXml)
             {
-                int studentId = int.Parse(studentXml.Id.ToString());
+                int studentId = studentXml.Id;
 
-                if (!studentsFromDb.TryGetValue(studentId, out var dbStudent))
+                Student student;
+
+                if (mode == ExamProcessingMode.Persist)
                 {
-                    dbStudent = new Student
+                    if (!studentsFromDb.TryGetValue(studentXml.Id, out student))
                     {
-                        Name = $"Student {studentId}",
-                        TeacherId = teacherId.Value
-                    };
+                        student = new Student
+                        {
+                            Name = $"Student {studentXml.Id}",
+                            TeacherId = teacherId.Value,
+                            XmlId = studentXml.Id
+                        };
 
-                    newStudents.Add(dbStudent);
-                    studentsFromDb.Add(studentId, dbStudent);
+                        await _studentRepo.AddAsync(student);
+                        studentsFromDb.Add(studentXml.Id, student);
+                    }
+                }
+                else
+                {
+                    student = new Student { XmlId = studentXml.Id };
                 }
 
                 foreach (var examXml in studentXml.Exams)
                 {
-                    var examEntity = new Exam
+                    var exam = new Exam
                     {
-                        Student = dbStudent,
+                        Student = student,
                         ExamDate = DateTime.UtcNow
                     };
 
                     foreach (var taskXml in examXml.Tasks)
                     {
-                        decimal calculated = _gradingService.GradeTask(taskXml.Expression);
+                        var calculated = _gradingService.GradeTask(taskXml.Expression);
 
-                        examEntity.Tasks.Add(new TaskResult
+                        exam.Tasks.Add(new TaskResult
                         {
-                            TaskId = taskXml.Id.ToString(),
+                            TaskId = taskXml.TaskId.ToString(), 
                             Expression = taskXml.Expression,
                             ExpectedResult = taskXml.ExpectedResult,
                             CalculatedResult = calculated,
@@ -89,37 +97,33 @@ namespace StudentMath.Application.Services
                         });
                     }
 
-                    examsToInsert.Add(examEntity);
+                    examEntities.Add(exam);
+
+                    if (mode == ExamProcessingMode.Persist)
+                    {
+                        await _examRepo.AddAsync(exam);
+                    }
                 }
             }
 
-            if (newStudents.Count > 0)
+            if (mode == ExamProcessingMode.Persist)
             {
-                await _studentRepo.AddRangeAsync(newStudents);
+                await _studentRepo.SaveChangesAsync();
+                await _examRepo.SaveChangesAsync();
             }
 
-            if (examsToInsert.Count > 0)
-            {
-                await _examRepo.AddRangeAsync(examsToInsert);
-            }
-
-            await _studentRepo.SaveChangesAsync();
-            await _examRepo.SaveChangesAsync();
-
-            examsToReturn = examsToInsert.Select(exam => MapExamToDto(exam)).ToList();
-
-            return examsToReturn;
+            return examEntities.Select(MapExamToDto).ToList();
         }
 
         private ExamResultDto MapExamToDto(Exam exam)
         {
             return new ExamResultDto
             {
-                StudentId = exam.Student.Id.ToString(),
-                ExamId = exam.Id.ToString(),
+                StudentId = exam.Student.Id.ToString(),       
+                ExamId = exam.Id.ToString(),                 
                 TaskResults = exam.Tasks.Select(t => new TaskResultDto
                 {
-                    TaskId = t.TaskId,
+                    TaskId = t.TaskId,               
                     Expression = t.Expression,
                     ExpectedResult = t.ExpectedResult,
                     CalculatedResult = t.CalculatedResult,

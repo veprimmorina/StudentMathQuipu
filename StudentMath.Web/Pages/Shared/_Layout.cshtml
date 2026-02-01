@@ -25,6 +25,16 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
                         </li>
+                        <li>
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <form method="post" asp-page="/Account/Logout" style="float:right">
+                                    <button type="submit">Logout</button>
+                                </form>
+
+                                <span>Logged in as @User.Identity.Name</span>
+                            }
+                        </li>
                     </ul>
                 </div>
             </div>

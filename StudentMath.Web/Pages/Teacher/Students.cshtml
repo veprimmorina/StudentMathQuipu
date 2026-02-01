@@ -1,0 +1,29 @@
+﻿@page
+@model StudentMath.Web.Pages.Teacher.StudentsModel
+@{
+    ViewData["Title"] = "My Students";
+}
+
+<h2>My Students</h2>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Total Exams</th>
+            <th>Total Tasks</th>
+            <th>Correct Tasks</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var student in Model.Students)
+        {
+                <tr>
+                    <td>@student.Name</td>
+                    <td>@student.TotalExams</td>
+                    <td>@student.TotalTasks</td>
+                    <td>@student.CorrectTasks</td>
+                </tr>
+        }
+    </tbody>
+</table>

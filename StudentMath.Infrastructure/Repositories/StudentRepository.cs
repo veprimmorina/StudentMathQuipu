@@ -16,5 +16,14 @@ namespace StudentMath.Infrastructure.Repositories
                 .ThenInclude(e => e.Tasks)
                 .FirstOrDefaultAsync(s => s.Id == studentId);
         }
+
+        public async Task<List<Student>> GetStudentsByTeacherAsync(int teacherId)
+        {
+            return await _context.Students
+                .Where(s => s.TeacherId == teacherId)
+                .Include(s => s.Exams)
+                    .ThenInclude(e => e.Tasks)
+                .ToListAsync();
+        }
     }
 }

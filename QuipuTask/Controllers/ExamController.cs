@@ -1,7 +1,7 @@
-﻿using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using StudentMath.Application.DTO;
 using StudentMath.Application.Interfaces;
+using StudentMath.Application.Enum;
 
 namespace QuipuTask.Controllers
 {
@@ -19,7 +19,7 @@ namespace QuipuTask.Controllers
         [HttpPost("upload")]
         public async Task<IActionResult> UploadExam([FromBody] UploadExamRequest request)
         {
-            var exams = await _processingService.ProcessXml(request.XmlContent, null);
+            var exams = await _processingService.ProcessXml(request.XmlContent, null, ExamProcessingMode.Preview);
 
             return Ok(exams);
         }

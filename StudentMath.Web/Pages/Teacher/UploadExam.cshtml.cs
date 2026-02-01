@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using StudentMath.Application.DTO;
 using StudentMath.Application.Interfaces;
 using StudentMath.Infrastructure.Identity;
+using StudentMath.Application.Enum;
 
 namespace StudentMath.Web.Pages.Teacher
 {
@@ -50,7 +51,7 @@ namespace StudentMath.Web.Pages.Teacher
                 var user = await _userManager.GetUserAsync(User);
                 if (user?.TeacherId == null) return Unauthorized();
 
-                var exams = await _examProcessingService.ProcessXml(xmlContent, user.TeacherId);
+                var exams = await _examProcessingService.ProcessXml(xmlContent, user.TeacherId, ExamProcessingMode.Persist);
 
                 TaskResults = exams.SelectMany(e => e.TaskResults).ToList();
 

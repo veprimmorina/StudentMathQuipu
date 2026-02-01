@@ -1,12 +1,9 @@
-﻿using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StudentMath.Application.Interfaces;
 using StudentMath.Application.Services;
-using StudentMath.Domain.Entities;
 using StudentMath.Infrastructure.Data;
-using StudentMath.Infrastructure.Identity;
 using StudentMath.Infrastructure.Math;
 using StudentMath.Infrastructure.Repositories;
 using StudentMath.Infrastructure.Xml;
@@ -24,6 +21,7 @@ namespace StudentMath.Infrastructure
             services.AddScoped<IMathEvaluator, MathEvaluator>();
             services.AddScoped<IXmlExamParser, XmlExamParser>();
             services.AddScoped<IExamProcessingService, ExamProcessingService>();
+            services.AddScoped<IStudentService, StudentService>();
 
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
             services.AddScoped<IStudentRepository, StudentRepository>();

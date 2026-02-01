@@ -1,33 +1,41 @@
 ﻿@page
-@model StudentMath.Web.Pages.Student.ExamResultsModel
-@{
-    ViewData["Title"] = "Student Exam Results";
+@model ExamResultsModel
+
+<h2>@Model.StudentResults.StudentName's Exams</h2>
+
+@foreach (var exam in Model.StudentResults.Exams)
+{
+    <div class="card mb-2">
+        <div class="card-header" data-bs-toggle="collapse" href="#exam-@exam.ExamId" style="cursor:pointer">
+            Exam @exam.ExamId - @exam.ExamDate.ToShortDateString()
+            (Correct: @exam.CorrectTasks / @exam.TotalTasks)
+        </div>
+        <div id="exam-@exam.ExamId" class="collapse">
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Task ID</th>
+                            <th>Expression</th>
+                            <th>Expected</th>
+                            <th>Calculated</th>
+                            <th>Correct</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var task in exam.Tasks)
+                        {
+                            <tr>
+                                <td>@task.TaskId</td>
+                                <td>@task.Expression</td>
+                                <td>@task.ExpectedResult</td>
+                                <td>@task.CalculatedResult</td>
+                                <td>@(task.IsCorrect ? "✔" : "✖")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 }
-
-<h2>Exam Results</h2>
-
-<table class="table table-bordered">
-    <thead>
-        <tr>
-            <th>Task ID</th>
-            <th>Expression</th>
-            <th>Expected Result</th>
-            <th>Calculated Result</th>
-            <th>Correct?</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var task in Model.TaskResults)
-        {
-            <tr class="@(task.IsCorrect ? "table-success" : "table-danger")">
-                <td>@task.TaskId</td>
-                <td>@task.Expression</td>
-                <td>@task.ExpectedResult</td>
-                <td>@task.CalculatedResult</td>
-                <td>@(task.IsCorrect ? "Yes" : "No")</td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-<p>Total Tasks: @Model.TotalTasks, Correct Tasks: @Model.CorrectTasks</p>

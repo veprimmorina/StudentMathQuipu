@@ -188,7 +188,10 @@ namespace StudentMath.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("TeacherId")
+                    b.Property<int?>("TeacherId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("XmlId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -391,9 +394,7 @@ namespace StudentMath.Infrastructure.Migrations
                 {
                     b.HasOne("StudentMath.Domain.Entities.Teacher", "Teacher")
                         .WithMany("Students")
-                        .HasForeignKey("TeacherId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("TeacherId");
 
                     b.Navigation("Teacher");
                 });

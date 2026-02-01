@@ -2,7 +2,7 @@
 {
     public class Exam
     {
-        public int Id { get; set; } 
+        public int Id { get; set; }
         public int StudentId { get; set; }
         public Student Student { get; set; } = default!;
         public DateTime ExamDate { get; set; } = DateTime.UtcNow;

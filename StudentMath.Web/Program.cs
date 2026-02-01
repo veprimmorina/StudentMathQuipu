@@ -1,27 +1,16 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using StudentMath.Application.Interfaces;
-using StudentMath.Application.Services;
-using StudentMath.Domain.Entities;
+using StudentMath.Infrastructure;
 using StudentMath.Infrastructure.Data;
 using StudentMath.Infrastructure.Identity;
-using StudentMath.Infrastructure.Math;
 using StudentMath.Infrastructure.Repositories;
 using StudentMath.Infrastructure.Seed;
-using StudentMath.Infrastructure.Xml;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorPages();
 
-builder.Services.AddScoped<IExamGradingService, ExamGradingService>();
-builder.Services.AddScoped<IMathEvaluator, MathEvaluator>();
-builder.Services.AddScoped<IXmlExamParser, XmlExamParser>();
-builder.Services.AddScoped<IExamProcessingService, ExamProcessingService>();
-
-builder.Services.AddDbContext<StudentMathDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddEntityFrameworkStores<StudentMathDbContext>()
@@ -46,13 +35,16 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddAuthentication();
 builder.Services.AddAuthorization();
 
+builder.Services.AddStudentMathServices(builder.Configuration);
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    await RoleSeeder.SeedAsync(scope.ServiceProvider);
+    var services = scope.ServiceProvider;
+    await RoleSeeder.SeedAsync(services);
+    await UserSeeder.SeedAsync(services);
 }
-
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

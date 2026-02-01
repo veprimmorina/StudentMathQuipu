@@ -1,56 +1,59 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc;
 using StudentMath.Application.Interfaces;
 using StudentMath.Domain.Entities;
 using StudentMath.Infrastructure.Identity;
+using StudentMath.Application.ViewModels;
 
-namespace StudentMath.Web.Pages.Student
+[Authorize(Roles = "Student")]
+public class ExamResultsModel : PageModel
 {
-    [Authorize(Roles = "Student")]
-    public class ExamResultsModel : PageModel
+    private readonly IStudentRepository _studentRepo;
+    private readonly UserManager<ApplicationUser> _userManager;
+
+    public ExamResultsModel(
+        IStudentRepository studentRepo,
+        UserManager<ApplicationUser> userManager)
     {
-        private readonly IStudentRepository _studentRepo;
-        private readonly UserManager<ApplicationUser> _userManager;
+        _studentRepo = studentRepo;
+        _userManager = userManager;
+    }
 
-        public ExamResultsModel(
-            IStudentRepository studentRepo,
-            UserManager<ApplicationUser> userManager)
+    public StudentExamResultsViewModel StudentResults { get; set; } = new();
+
+    public async Task<IActionResult> OnGetAsync()
+    {
+        var user = await _userManager.GetUserAsync(User);
+
+        if (user == null || user.StudentId == null)
+            return Unauthorized();
+
+        var student = await _studentRepo.GetStudentWithExamsAsync(user.StudentId.Value);
+
+        if (student == null)
+            return NotFound("Student record not found.");
+
+        StudentResults = new StudentExamResultsViewModel
         {
-            _studentRepo = studentRepo;
-            _userManager = userManager;
-        }
-
-        public List<TaskResult> TaskResults { get; set; } = new();
-        public int TotalTasks => TaskResults.Count;
-        public int CorrectTasks => TaskResults.Count(t => t.IsCorrect);
-
-        public async Task<IActionResult> OnGetAsync()
-        {
-            var user = await _userManager.GetUserAsync(User);
-
-            if (user == null || user.StudentId == null)
-                return Unauthorized();
-
-            var student = await _studentRepo.GetStudentWithExamsAsync(user.StudentId.Value);
-
-            if (student == null)
-                return NotFound("Student record not found.");
-
-            TaskResults = student.Exams
-                .SelectMany(e => e.Tasks)
-                .Select(t => new TaskResult
+            StudentId = student.Id,
+            StudentName = student.Name,
+            Exams = student.Exams.Select(exam => new ExamResultViewModel
+            {
+                ExamId = exam.Id,
+                ExamDate = exam.ExamDate,
+                Tasks = exam.Tasks.Select(t => new TaskResult
                 {
                     TaskId = t.TaskId,
                     Expression = t.Expression,
                     ExpectedResult = t.ExpectedResult,
                     CalculatedResult = t.CalculatedResult,
                     IsCorrect = t.IsCorrect
-                })
-                .ToList();
+                }).ToList()
+            }).ToList()
+        };
 
-            return Page();
-        }
+        return Page();
     }
 }
