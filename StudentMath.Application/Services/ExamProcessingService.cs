@@ -27,10 +27,10 @@ namespace StudentMath.Application.Services
 
         public async Task<List<ExamResultDto>> ProcessXml(string xmlContent, Guid? teacherId, ExamProcessingMode mode)
         {
-            var document = XDocument.Parse(xmlContent);
-
             var studentsFromXml = _xmlParser.Parse(xmlContent);
             var examEntities = new List<Exam>();
+            var newStudents = new List<Student>();
+            var newExams = new List<Exam>();
 
             Dictionary<int, Student> studentsFromDb = new();
 
@@ -42,34 +42,26 @@ namespace StudentMath.Application.Services
 
             foreach (var studentXml in studentsFromXml)
             {
-                int xmlId = studentXml.XmlId;
-
-                Student student;
-
-                if (mode == ExamProcessingMode.Persist)
-                {
-                    if (!studentsFromDb.TryGetValue(xmlId, out student))
-                    {
-                        student = new Student
-                        {
-                            Id = Guid.NewGuid(),
-                            XmlId = xmlId,
-                            Name = $"Student {xmlId}",
-                            TeacherId = teacherId ?? Guid.NewGuid() 
-                        };
-
-                        await _studentRepo.AddAsync(student);
-                        studentsFromDb.Add(xmlId, student);
-                    }
-                }
-                else
+                if (!studentsFromDb.TryGetValue(studentXml.XmlId, out var student))
                 {
                     student = new Student
                     {
                         Id = Guid.NewGuid(),
-                        XmlId = xmlId,
+                        XmlId = studentXml.XmlId,
+                        Name = $"Student {studentXml.XmlId}",
+                        TeacherId = teacherId
                     };
+
+                    if (mode == ExamProcessingMode.Persist)
+                        newStudents.Add(student);
+
+                    studentsFromDb[studentXml.XmlId] = student;
                 }
+            }
+
+            foreach (var studentXml in studentsFromXml)
+            {
+                var student = studentsFromDb[studentXml.XmlId];
 
                 foreach (var examXml in studentXml.Exams)
                 {
@@ -79,7 +71,7 @@ namespace StudentMath.Application.Services
                         XmlId = examXml.XmlId,
                         Student = student,
                         StudentId = student.Id,
-                        ExamDate = DateTime.UtcNow
+                        ExamDate = DateTime.UtcNow,
                     };
 
                     foreach (var taskXml in examXml.Tasks)
@@ -101,14 +93,22 @@ namespace StudentMath.Application.Services
                     examEntities.Add(exam);
 
                     if (mode == ExamProcessingMode.Persist)
-                    {
-                        await _examRepo.AddAsync(exam);
-                    }
+                        newExams.Add(exam);
                 }
             }
 
             if (mode == ExamProcessingMode.Persist)
             {
+                if (newStudents.Count > 0)
+                {
+                    await _studentRepo.AddRangeAsync(newStudents);
+                }
+
+                if (newExams.Count > 0)
+                {
+                    await _examRepo.AddRangeAsync(newExams);
+                }
+
                 await _studentRepo.SaveChangesAsync();
                 await _examRepo.SaveChangesAsync();
             }

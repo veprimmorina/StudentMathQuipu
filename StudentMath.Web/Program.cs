@@ -9,7 +9,11 @@ using StudentMath.Infrastructure.Seed;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(options =>
+{
+    options.Conventions.AuthorizeFolder("/");
+    options.Conventions.AllowAnonymousToPage("/Account/Login");
+});
 
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
