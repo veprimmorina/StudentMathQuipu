@@ -1,10 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using StudentMath.Application.DTO;
 using StudentMath.Application.Interfaces;
-using StudentMath.Infrastructure.Identity;
 using StudentMath.Application.Enum;
 
 namespace StudentMath.Web.Pages.Teacher
@@ -13,20 +11,18 @@ namespace StudentMath.Web.Pages.Teacher
     public class UploadExamModel : PageModel
     {
         private readonly IExamProcessingService _examProcessingService;
-        private readonly UserManager<ApplicationUser> _userManager;
 
-        public UploadExamModel(IExamProcessingService examProcessingService, UserManager<ApplicationUser> userManager)
+        public UploadExamModel(IExamProcessingService examProcessingService)
         {
             _examProcessingService = examProcessingService;
-            _userManager = userManager;
         }
 
         [BindProperty]
         public IFormFile? XmlFile { get; set; }
 
-        public List<TaskResultDto>? TaskResults { get; set; }
+        public List<TaskResultDto>? TaskResults { get; private set; }
 
-        public string? ErrorMessage { get; set; }
+        public string? ErrorMessage { get; private set; }
 
         public void OnGet()
         {
@@ -48,10 +44,9 @@ namespace StudentMath.Web.Pages.Teacher
                     xmlContent = await reader.ReadToEndAsync();
                 }
 
-                var user = await _userManager.GetUserAsync(User);
-                if (user?.TeacherId == null) return Unauthorized();
+                var teacherIdClaim = User.FindFirst("TeacherId")?.Value;
 
-                var exams = await _examProcessingService.ProcessXml(xmlContent, user.TeacherId, ExamProcessingMode.Persist);
+                var exams = await _examProcessingService.ProcessXml(xmlContent, new Guid(teacherIdClaim!), ExamProcessingMode.Persist);
 
                 TaskResults = exams.SelectMany(e => e.TaskResults).ToList();
 

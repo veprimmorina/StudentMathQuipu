@@ -1,20 +1,19 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using StudentMath.Infrastructure.Identity;
+using StudentMath.Application.Interfaces;
 
 public class LogoutModel : PageModel
 {
-    private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly IAuthService _authService;
 
-    public LogoutModel(SignInManager<ApplicationUser> signInManager)
+    public LogoutModel(IAuthService authService)
     {
-        _signInManager = signInManager;
+        _authService = authService;
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
-        await _signInManager.SignOutAsync();
+        await _authService.LogoutAsync();
         return RedirectToPage("/Index"); 
     }
 }

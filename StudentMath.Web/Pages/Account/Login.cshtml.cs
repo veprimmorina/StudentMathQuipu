@@ -1,43 +1,36 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using StudentMath.Infrastructure.Identity;
+using StudentMath.Application.Interfaces;
+using StudentMath.Application.DTO;
 
 namespace StudentMath.Web.Pages.Account
 {
     public class LoginModel : PageModel
     {
-        private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly IAuthService _authService;
 
-        public LoginModel(SignInManager<ApplicationUser> signInManager)
+        public LoginModel(IAuthService authService)
         {
-            _signInManager = signInManager;
+            _authService = authService;
         }
 
         [BindProperty]
-        public InputModel Input { get; set; } = new();
+        public LoginDto Input { get; set; } = new();
 
-        public string? Error { get; set; }
-
-        public class InputModel
-        {
-            public string Username { get; set; } = "";
-            public string Password { get; set; } = "";
-        }
+        public string? Error { get; private set; }
 
         public async Task<IActionResult> OnPostAsync()
         {
-            var result = await _signInManager.PasswordSignInAsync(
-                Input.Username,
-                Input.Password,
-                false,
-                false);
+            var (Succeeded, ErrorMessage) =
+                await _authService.LoginAsync(Input.Username, Input.Password);
 
-            if (result.Succeeded)
-                return RedirectToPage("/Index");
+            if (!Succeeded)
+            {
+                Error = ErrorMessage;
+                return Page();
+            }
 
-            Error = "Invalid credentials";
-            return Page();
+            return RedirectToPage("/Index");
         }
     }
 }

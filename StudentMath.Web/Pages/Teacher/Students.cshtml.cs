@@ -1,9 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using StudentMath.Application.DTO;
 using StudentMath.Application.Interfaces;
-using StudentMath.Infrastructure.Identity;
 
 namespace StudentMath.Web.Pages.Teacher
 {
@@ -11,23 +10,20 @@ namespace StudentMath.Web.Pages.Teacher
     public class StudentsModel : PageModel
     {
         private readonly IStudentService _studentService;
-        private readonly UserManager<ApplicationUser> _userManager;
 
-        public StudentsModel(IStudentService studentService, UserManager<ApplicationUser> userManager)
+        public StudentsModel(IStudentService studentService)
         {
             _studentService = studentService;
-            _userManager = userManager;
         }
 
-        public List<StudentDto> Students { get; set; } = new();
+        public List<StudentDto> Students { get; private set; } = new();
 
-        public async Task OnGetAsync()
+        public async Task<IActionResult> OnGetAsync()
         {
-            var user = await _userManager.GetUserAsync(User);
-            if (user?.TeacherId != null)
-            {
-                Students = await _studentService.GetStudentsByTeacherAsync(user.TeacherId.Value);
-            }
+            var teacherIdClaim = User.FindFirst("TeacherId")?.Value;
+            Students = await _studentService.GetStudentsByTeacherAsync(new Guid(teacherIdClaim!));
+
+            return Page();
         }
     }
 }
