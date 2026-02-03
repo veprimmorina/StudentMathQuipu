@@ -70,8 +70,7 @@ StudentMath is a **web-based system** that automatically processes and evaluates
 ---
 
 ## 📂 Project Structure
-StudentMath
-│
+
 ├── StudentMath.Web
 ├── StudentMath.Application
 ├── StudentMath.Domain
