@@ -23,5 +23,19 @@ namespace QuipuTask.Controllers
 
             return Ok(exams);
         }
+
+        [HttpPost("uploadFromFile")]
+        public async Task<IActionResult> UploadFromFile(IFormFile file)
+        {
+            string xmlContent;
+            using (var reader = new StreamReader(file.OpenReadStream()))
+            {
+                xmlContent = await reader.ReadToEndAsync();
+            }
+
+            var exams = await _processingService.ProcessXml(xmlContent, null, ExamProcessingMode.Preview);
+
+            return Ok(exams);
+        }
     }
 }

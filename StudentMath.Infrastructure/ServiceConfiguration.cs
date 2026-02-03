@@ -26,6 +26,7 @@ namespace StudentMath.Infrastructure
             services.AddScoped<IExamProcessingService, ExamProcessingService>();
             services.AddScoped<IStudentService, StudentService>();
             services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<ITaskGradingService, TaskGradingService>();
 
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
             services.AddScoped<IStudentRepository, StudentRepository>();

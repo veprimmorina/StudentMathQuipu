@@ -5,16 +5,16 @@ namespace StudentMath.Application.Services
 {
     public class ExamGradingService : IExamGradingService
     {
-        private readonly IMathEvaluator _mathEvaluator;
+        private readonly ITaskGradingService _taskGradingService;
 
-        public ExamGradingService(IMathEvaluator mathEvaluator)
+        public ExamGradingService(ITaskGradingService taskGradingService)
         {
-            _mathEvaluator = mathEvaluator;
+            _taskGradingService = taskGradingService;
         }
 
         public ExamResult GradeExam(Student student, Exam exam)
         {
-            var examResult = new ExamResult
+            var result = new ExamResult
             {
                 StudentId = student.Id.ToString(),
                 ExamId = exam.Id.ToString()
@@ -22,24 +22,15 @@ namespace StudentMath.Application.Services
 
             foreach (var task in exam.Tasks)
             {
-                var calculatedResult = _mathEvaluator.Evaluate(task.Expression);
-
-                examResult.TaskResults.Add(new TaskResult
-                {
-                    TaskId = task.Id.ToString(),
-                    Expression = task.Expression,
-                    ExpectedResult = task.ExpectedResult,
-                    CalculatedResult = calculatedResult,
-                    IsCorrect = calculatedResult == task.ExpectedResult
-                });
+                result.TaskResults.Add(_taskGradingService.Grade(task));
             }
 
-            return examResult;
+            return result;
         }
 
         public decimal GradeTask(string expression)
         {
-            return _mathEvaluator.Evaluate(expression); 
+            return _taskGradingService.Evaluate(expression);
         }
     }
 }

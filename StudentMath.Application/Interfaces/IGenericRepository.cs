@@ -1,6 +1,4 @@
-﻿using StudentMath.Domain.Entities;
-
-namespace StudentMath.Application.Interfaces
+﻿namespace StudentMath.Application.Interfaces
 {
     public interface IGenericRepository<T> where T : class
     {

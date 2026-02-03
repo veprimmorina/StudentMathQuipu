@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using StudentMath.Application.Interfaces;
 using StudentMath.Application.DTO;
 
 namespace StudentMath.Web.Pages.Account
@@ -21,13 +20,27 @@ namespace StudentMath.Web.Pages.Account
 
         public async Task<IActionResult> OnPostAsync()
         {
-            var (Succeeded, ErrorMessage) =
-                await _authService.LoginAsync(Input.Username, Input.Password);
+            var result = await _authService.LoginAsync(Input);
 
-            if (!Succeeded)
+            if (!result.Succeeded)
             {
-                Error = ErrorMessage;
+                Error = result.ErrorMessage;
                 return Page();
+            }
+
+            return RedirectAfterLogin();
+        }
+
+        private IActionResult RedirectAfterLogin()
+        {
+            if (User.IsInRole("Teacher"))
+            {
+                return RedirectToPage("/Teacher/Students");
+            }
+
+            if (User.IsInRole("Student"))
+            {
+                return RedirectToPage("/Student/ExamResults");
             }
 
             return RedirectToPage("/Index");

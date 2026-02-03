@@ -14,11 +14,6 @@
     <button type="submit" class="btn btn-primary mt-2">Upload and Process</button>
 </form>
 
-@if (Model.ErrorMessage != null)
-{
-    <div class="alert alert-danger mt-2">@Model.ErrorMessage</div>
-}
-
 @if (Model.TaskResults != null && Model.TaskResults.Any())
 {
     <h3 class="mt-3">Processed Results Preview</h3>

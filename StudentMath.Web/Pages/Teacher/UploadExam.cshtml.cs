@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using StudentMath.Application.DTO;
 using StudentMath.Application.Interfaces;
 using StudentMath.Application.Enum;
+using System.Security.Claims;
 
 namespace StudentMath.Web.Pages.Teacher
 {
@@ -18,45 +19,25 @@ namespace StudentMath.Web.Pages.Teacher
         }
 
         [BindProperty]
-        public IFormFile? XmlFile { get; set; }
+        public IFormFile XmlFile { get; set; } = default!;
 
-        public List<TaskResultDto>? TaskResults { get; private set; }
-
-        public string? ErrorMessage { get; private set; }
-
-        public void OnGet()
-        {
-        }
+        public IReadOnlyList<TaskResultDto> TaskResults { get; private set; } = [];
 
         public async Task<IActionResult> OnPostAsync()
         {
-            if (XmlFile == null || XmlFile.Length == 0)
-            {
-                ErrorMessage = "Please select an XML file.";
-                return Page();
-            }
+            var teacherId = User.FindFirstValue("TeacherId");
 
-            try
-            {
-                string xmlContent;
-                using (var reader = new StreamReader(XmlFile.OpenReadStream()))
-                {
-                    xmlContent = await reader.ReadToEndAsync();
-                }
+            using var reader = new StreamReader(XmlFile.OpenReadStream());
+            var xmlContent = await reader.ReadToEndAsync();
 
-                var teacherIdClaim = User.FindFirst("TeacherId")?.Value;
+            var exams = await _examProcessingService.ProcessXml(
+                xmlContent,
+                Guid.Parse(teacherId!),
+                ExamProcessingMode.Persist);
 
-                var exams = await _examProcessingService.ProcessXml(xmlContent, new Guid(teacherIdClaim!), ExamProcessingMode.Persist);
+            TaskResults = exams.SelectMany(e => e.TaskResults).ToList();
 
-                TaskResults = exams.SelectMany(e => e.TaskResults).ToList();
-
-                return Page();
-            }
-            catch (Exception ex)
-            {
-                ErrorMessage = $"Error processing XML: {ex.Message}";
-                return Page();
-            }
+            return Page();
         }
     }
 }

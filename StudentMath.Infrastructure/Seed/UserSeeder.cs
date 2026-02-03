@@ -1,8 +1,8 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using StudentMath.Application.Interfaces;
 using StudentMath.Domain.Entities;
 using StudentMath.Infrastructure.Identity;
-using StudentMath.Application.Interfaces;
 
 namespace StudentMath.Infrastructure.Seed
 {
@@ -10,67 +10,114 @@ namespace StudentMath.Infrastructure.Seed
     {
         public static async Task SeedAsync(IServiceProvider services)
         {
-            var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
-            var studentRepo = services.GetRequiredService<IGenericRepository<Student>>();
-            var teacherRepo = services.GetRequiredService<IGenericRepository<Teacher>>();
+            using var scope = services.CreateScope();
 
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var teacherRepo = scope.ServiceProvider.GetRequiredService<IGenericRepository<Teacher>>();
+            var studentRepo = scope.ServiceProvider.GetRequiredService<IGenericRepository<Student>>();
 
-            string teacherEmail = "teacher@example.com";
-            string teacherPassword = "Teacher123!";
+            var teacherId = await SeedTeacherAsync(userManager, teacherRepo);
 
-            var teacherUser = await userManager.FindByEmailAsync(teacherEmail);
-            if (teacherUser == null)
-            {
-                var teacherEntity = new Teacher
-                {
-                    Name = "Teacher",
-                };
-
-                await teacherRepo.AddAsync(teacherEntity);
-                await teacherRepo.SaveChangesAsync();
-
-                teacherUser = new ApplicationUser
-                {
-                    UserName = teacherEmail,
-                    Email = teacherEmail,
-                    TeacherId = teacherEntity.Id
-                };
-
-                var result = await userManager.CreateAsync(teacherUser, teacherPassword);
-                if (result.Succeeded)
-                {
-                    await userManager.AddToRoleAsync(teacherUser, "Teacher");
-                }
-            }
-
-            string studentEmail = "student@example.com";
-            string studentPassword = "Student123!"; 
-
-            var studentUser = await userManager.FindByEmailAsync(studentEmail);
-            if (studentUser == null)
-            {
-                var studentEntity = new Student
-                {
-                    Name = "John Student",
-                    TeacherId = null 
-                };
-
-                await studentRepo.AddAsync(studentEntity);
-                await studentRepo.SaveChangesAsync();
-
-                studentUser = new ApplicationUser
-                {
-                    UserName = studentEmail,
-                    Email = studentEmail,
-                    StudentId = studentEntity.Id
-                };
-
-                var result = await userManager.CreateAsync(studentUser, studentPassword);
-                if (result.Succeeded)
-                {
-                    await userManager.AddToRoleAsync(studentUser, "Student");
-                }
-            }
+            await SeedStudentAsync(userManager, studentRepo, teacherId);
         }
+
+
+        #region Seed Methods
+
+        private static async Task<Guid> SeedTeacherAsync(
+            UserManager<ApplicationUser> userManager,
+            IGenericRepository<Teacher> teacherRepo)
+        {
+            const string email = "teacher@example.com";
+            const string password = "Teacher123!";
+
+            var existingUser = await userManager.FindByEmailAsync(email);
+            if (existingUser != null)
+            {
+                if (existingUser.TeacherId.HasValue)
+                {
+                    return existingUser.TeacherId.Value;
+                }
+
+                throw new InvalidOperationException("Teacher exists but no TeacherId assigned.");
+            }
+
+            var teacher = new Teacher
+            {
+                Name = "Teacher"
+            };
+
+            await teacherRepo.AddAsync(teacher);
+            await teacherRepo.SaveChangesAsync();
+
+            var user = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                TeacherId = teacher.Id
+            };
+
+            await CreateUserWithRoleAsync(userManager, user, password, "Teacher");
+
+            return teacher.Id;
+        }
+
+
+        private static async Task SeedStudentAsync(
+            UserManager<ApplicationUser> userManager,
+            IGenericRepository<Student> studentRepo,
+            Guid teacherId)  
+        {
+            const string email = "student@example.com";
+            const string password = "Student123!";
+
+            if (await userManager.FindByEmailAsync(email) != null)
+            {
+                return;
+            }
+
+            var student = new Student
+            {
+                Name = "John Student",
+                TeacherId = teacherId,  
+                XmlId = 12345
+            };
+
+            await studentRepo.AddAsync(student);
+            await studentRepo.SaveChangesAsync();
+
+            var user = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                StudentId = student.Id
+            };
+
+            await CreateUserWithRoleAsync(userManager, user, password, "Student");
+        }
+
+
+        #endregion
+
+        #region Helpers
+
+        private static async Task CreateUserWithRoleAsync(
+            UserManager<ApplicationUser> userManager,
+            ApplicationUser user,
+            string password,
+            string role)
+        {
+            var result = await userManager.CreateAsync(user, password);
+
+            if (!result.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to create user {user.Email}: {string.Join(", ", result.Errors.Select(e => e.Description))}");
+            }
+
+            await userManager.AddToRoleAsync(user, role);
+        }
+
+        #endregion
     }
 }

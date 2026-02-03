@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.Identity;
-using StudentMath.Application.Interfaces;
+using StudentMath.Application.DTO;
 using StudentMath.Infrastructure.Identity;
 
 namespace StudentMath.Infrastructure.Services
@@ -9,29 +9,30 @@ namespace StudentMath.Infrastructure.Services
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly UserManager<ApplicationUser> _userManager;
 
-        public AuthService(SignInManager<ApplicationUser> signInManager, UserManager<ApplicationUser> userManager)
+        public AuthService(
+            SignInManager<ApplicationUser> signInManager,
+            UserManager<ApplicationUser> userManager)
         {
             _signInManager = signInManager;
             _userManager = userManager;
         }
 
-        public async Task<(bool Succeeded, string? ErrorMessage)> LoginAsync(string username, string password)
+        public async Task<LoginResult> LoginAsync(LoginDto login)
         {
-            var user = await _userManager.FindByNameAsync(username);
+            var user = await _userManager.FindByNameAsync(login.Username);
             if (user == null)
             {
-                return (false, "Invalid credentials");
+                return LoginResult.Failure("Invalid credentials");
             }
 
-            var result = await _signInManager.CheckPasswordSignInAsync(user, password, false);
+            var result = await _signInManager.CheckPasswordSignInAsync(user, login.Password, false);
             if (!result.Succeeded)
             {
-                return (false, "Invalid credentials");
+                return LoginResult.Failure("Invalid credentials");
             }
 
             await _signInManager.SignInAsync(user, isPersistent: false);
-
-            return (true, null);
+            return LoginResult.Success();
         }
 
         public async Task LogoutAsync()

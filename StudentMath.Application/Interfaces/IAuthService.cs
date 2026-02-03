@@ -1,10 +1,7 @@
-﻿namespace StudentMath.Application.Interfaces
+﻿using StudentMath.Application.DTO;
+
+public interface IAuthService
 {
-    public interface IAuthService
-    {
-        Task<(bool Succeeded, string? ErrorMessage)> LoginAsync(
-           string username,
-           string password);
-        Task LogoutAsync();
-    }
+    Task<LoginResult> LoginAsync(LoginDto login);
+    Task LogoutAsync();
 }
