@@ -1,6 +1,6 @@
 ﻿namespace StudentMath.Application.Interfaces
 {
-    public interface IMathEvaluator
+    public interface IMathEvaluatorService
     {
         decimal Evaluate(string expression);
     }

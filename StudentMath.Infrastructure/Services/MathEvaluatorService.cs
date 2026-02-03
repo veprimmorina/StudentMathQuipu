@@ -1,9 +1,9 @@
 ﻿using System.Data;
 using StudentMath.Application.Interfaces;
 
-namespace StudentMath.Infrastructure.Math
+namespace StudentMath.Infrastructure.Services
 {
-    public class MathEvaluator : IMathEvaluator
+    public class MathEvaluatorService : IMathEvaluatorService
     {
         public decimal Evaluate(string expression)
         {

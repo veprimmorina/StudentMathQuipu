@@ -19,7 +19,8 @@ public class ExamResultsModel : PageModel
     public async Task<IActionResult> OnGetAsync()
     {
         var studentIdClaim = User.FindFirst("StudentId")?.Value;
-        StudentResults = await _studentService.GetStudentExamResultsAsync(new Guid(studentIdClaim!));
+        var result = await _studentService.GetStudentExamResultsAsync(new Guid(studentIdClaim!));
+        StudentResults = result.Value;
 
         return Page();
     }

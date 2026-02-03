@@ -22,7 +22,7 @@ namespace StudentMath.Application.Services
 
             foreach (var task in exam.Tasks)
             {
-                result.TaskResults.Add(_taskGradingService.Grade(task));
+                result.TaskResults.Add(_taskGradingService.Grade(task).Value);
             }
 
             return result;
@@ -30,7 +30,7 @@ namespace StudentMath.Application.Services
 
         public decimal GradeTask(string expression)
         {
-            return _taskGradingService.Evaluate(expression);
+            return _taskGradingService.Evaluate(expression).Value;
         }
     }
 }

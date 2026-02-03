@@ -27,6 +27,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <Folder Include="Math\" />
 	  <Folder Include="Migrations\" />
 	</ItemGroup>
 

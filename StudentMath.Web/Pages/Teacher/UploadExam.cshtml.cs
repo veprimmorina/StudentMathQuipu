@@ -5,6 +5,7 @@ using StudentMath.Application.DTO;
 using StudentMath.Application.Interfaces;
 using StudentMath.Application.Enum;
 using System.Security.Claims;
+using StudentMath.Application.Common;
 
 namespace StudentMath.Web.Pages.Teacher
 {
@@ -35,7 +36,13 @@ namespace StudentMath.Web.Pages.Teacher
                 Guid.Parse(teacherId!),
                 ExamProcessingMode.Persist);
 
-            TaskResults = exams.SelectMany(e => e.TaskResults).ToList();
+            if (!exams.IsSuccess)
+            {
+                ModelState.AddModelError("test", exams.Error);
+                return Page();
+            }
+
+            TaskResults = exams.Value.SelectMany(e => e.TaskResults).ToList();
 
             return Page();
         }

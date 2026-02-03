@@ -37,7 +37,7 @@ namespace StudentMath.Infrastructure.Xml
 
                         var taskResult = new TaskResult
                         {
-                            TaskId = taskElement.Attribute("id")!.Value,
+                            XmlId = int.Parse(taskElement.Attribute("id")!.Value),
                             Expression = parts[0].Trim(),
                             ExpectedResult = decimal.Parse(parts[1].Trim())
                         };

@@ -222,9 +222,8 @@ namespace StudentMath.Infrastructure.Migrations
                     b.Property<bool>("IsCorrect")
                         .HasColumnType("bit");
 
-                    b.Property<string>("TaskId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("XmlId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 

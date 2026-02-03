@@ -1,10 +1,11 @@
-﻿using StudentMath.Domain.Entities;
+﻿using StudentMath.Application.Common;
+using StudentMath.Domain.Entities;
 
 namespace StudentMath.Application.Interfaces
 {
     public interface ITaskGradingService
     {
-        TaskResult Grade(TaskResult task);
-        decimal Evaluate(string expression);
+        Result<TaskResult> Grade(TaskResult task);
+        Result<decimal> Evaluate(string expression);
     }
 }

@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using StudentMath.Application.Common;
 using StudentMath.Application.DTO;
 using StudentMath.Application.Enum;
 using StudentMath.Application.Interfaces;
@@ -29,7 +30,7 @@ namespace StudentMath.Application.Services
             _logger = logger;
         }
 
-        public async Task<List<ExamResultDto>> ProcessXml(string xmlContent, Guid? teacherId, ExamProcessingMode mode)
+        public async Task<Result<List<ExamResultDto>>> ProcessXml(string xmlContent, Guid? teacherId, ExamProcessingMode mode)
         {
             try
             {
@@ -43,6 +44,11 @@ namespace StudentMath.Application.Services
                 var studentsFromDb = new Dictionary<int, Student>();
                 if (mode == ExamProcessingMode.Persist)
                 {
+                    if (teacherId == null)
+                    {
+                        return Result<List<ExamResultDto>>.Fail("TeacherId must be provided when persisting exams.");
+                    }
+
                     studentsFromDb = (await _studentRepo.GetAllAsync())
                         .ToDictionary(s => s.XmlId);
                 }
@@ -58,11 +64,14 @@ namespace StudentMath.Application.Services
                     var student = studentsFromDb[studentXml.XmlId];
                     foreach (var examXml in studentXml.Exams)
                     {
-                        var exam = CreateExam(student, examXml);
+                        var exam = CreateExam(student, examXml, out var taskResults);
+
                         examEntities.Add(exam);
 
                         if (mode == ExamProcessingMode.Persist)
+                        {
                             newExams.Add(exam);
+                        }
                     }
                 }
 
@@ -73,20 +82,14 @@ namespace StudentMath.Application.Services
                 }
 
                 _logger.LogInformation("Finished XML processing.");
-                return examEntities.Select(MapExamToDto).ToList();
-            }
-            catch (DomainValidationException dex)
-            {
-                _logger.LogWarning(dex, "Domain validation failed while processing XML.");
-                throw; 
+                return Result<List<ExamResultDto>>.Ok(examEntities.Select(MapExamToDto).ToList());
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unexpected error while processing XML.");
-                throw new ApplicationException("An error occurred while processing the exam XML.", ex);
+                return Result<List<ExamResultDto>>.Fail("An unexpected error occurred while processing the exam XML.");
             }
         }
-
 
         #region Private Helpers
 
@@ -107,7 +110,7 @@ namespace StudentMath.Application.Services
                 Id = Guid.NewGuid(),
                 XmlId = studentXml.XmlId,
                 Name = $"Student {studentXml.XmlId}",
-                TeacherId = teacherId
+                TeacherId = teacherId.Value
             };
 
             if (mode == ExamProcessingMode.Persist)
@@ -118,7 +121,7 @@ namespace StudentMath.Application.Services
             return student;
         }
 
-        private Exam CreateExam(Student student, dynamic examXml)
+        private Exam CreateExam(Student student, dynamic examXml, out List<Result<TaskResult>> taskResults)
         {
             var exam = new Exam
             {
@@ -129,43 +132,60 @@ namespace StudentMath.Application.Services
                 ExamDate = DateTime.UtcNow
             };
 
+            taskResults = new List<Result<TaskResult>>();
+
             foreach (var taskXml in examXml.Tasks)
             {
-                exam.Tasks.Add(CreateTaskResult(taskXml, exam.Id));
+                var taskResult = CreateTaskResult(taskXml, exam.Id);
+                taskResults.Add(taskResult);
+
+                if (taskResult.IsSuccess)
+                {
+                    exam.Tasks.Add(taskResult.Value);
+                }
             }
 
             return exam;
         }
 
-        private TaskResult CreateTaskResult(dynamic taskXml, Guid examId)
+        private Result<TaskResult> CreateTaskResult(dynamic taskXml, Guid examId)
         {
             if (string.IsNullOrWhiteSpace(taskXml.Expression))
             {
-                throw new DomainValidationException("Task expression cannot be empty.");
+                return Result<TaskResult>.Fail("Task expression cannot be empty.");
             }
 
             if (taskXml.ExpectedResult is null)
             {
-                throw new DomainValidationException("Task expected result cannot be null.");
+                return Result<TaskResult>.Fail("Task expected result cannot be null.");
             }
 
-            var calculatedResult = _gradingService.GradeTask(taskXml.Expression);
+            decimal calculatedResult;
+            try
+            {
+                calculatedResult = _gradingService.GradeTask(taskXml.Expression);
+            }
+            catch (DomainValidationException dex)
+            {
+                return Result<TaskResult>.Fail("Task grading failed: " + dex.Message);
+            }
 
-            return new TaskResult
+            var taskResult = new TaskResult
             {
                 Id = Guid.NewGuid(),
                 ExamId = examId,
-                TaskId = taskXml.TaskId.ToString(),
+                XmlId = taskXml.XmlId,
                 Expression = taskXml.Expression,
                 ExpectedResult = taskXml.ExpectedResult,
                 CalculatedResult = calculatedResult,
                 IsCorrect = calculatedResult == taskXml.ExpectedResult
             };
+
+            return Result<TaskResult>.Ok(taskResult);
         }
 
         private async Task PersistAsync(List<Student> newStudents, List<Exam> newExams)
         {
-
             if (newStudents.Count > 0)
             {
                 await _studentRepo.AddRangeAsync(newStudents);
@@ -188,7 +208,7 @@ namespace StudentMath.Application.Services
                 ExamId = exam.XmlId.ToString(),
                 TaskResults = exam.Tasks.Select(t => new TaskResultDto
                 {
-                    TaskId = t.TaskId,
+                    TaskId = t.XmlId,
                     Expression = t.Expression,
                     ExpectedResult = t.ExpectedResult,
                     CalculatedResult = t.CalculatedResult,

@@ -13,7 +13,8 @@ namespace StudentMath.Infrastructure.Repositories
         {
             return await _dbSet
                 .Include(s => s.Exams)
-                .ThenInclude(e => e.Tasks)
+                    .ThenInclude(e => e.Tasks)
+                .OrderByDescending(s => s.XmlId)
                 .FirstOrDefaultAsync(s => s.Id == studentId);
         }
 
@@ -23,6 +24,7 @@ namespace StudentMath.Infrastructure.Repositories
                 .Where(s => s.TeacherId == teacherId)
                 .Include(s => s.Exams)
                     .ThenInclude(e => e.Tasks)
+                .OrderByDescending(s => s.XmlId)
                 .ToListAsync();
         }
     }

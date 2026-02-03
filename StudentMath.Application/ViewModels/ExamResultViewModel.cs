@@ -4,7 +4,8 @@ namespace StudentMath.Application.ViewModels
 {
     public class ExamResultViewModel
     {
-        public int ExamId { get; set; } 
+        public Guid Id { get; set; }
+        public int XmlId { get; set; } 
         public DateTime ExamDate { get; set; }
         public List<TaskResult> Tasks { get; set; } = new();
         public int TotalTasks => Tasks.Count;

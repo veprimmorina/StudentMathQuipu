@@ -1,4 +1,5 @@
-﻿using StudentMath.Application.Interfaces;
+﻿using StudentMath.Application.Common;
+using StudentMath.Application.Interfaces;
 using StudentMath.Domain.Entities;
 using StudentMath.Domain.Exceptions;
 
@@ -6,40 +7,63 @@ namespace StudentMath.Application.Services
 {
     public class TaskGradingService : ITaskGradingService
     {
-        private readonly IMathEvaluator _mathEvaluator;
+        private readonly IMathEvaluatorService _mathEvaluator;
 
-        public TaskGradingService(IMathEvaluator mathEvaluator)
+        public TaskGradingService(IMathEvaluatorService mathEvaluator)
         {
             _mathEvaluator = mathEvaluator;
         }
 
-        public TaskResult Grade(TaskResult task)
+        public Result<TaskResult> Grade(TaskResult task)
         {
-            if (string.IsNullOrWhiteSpace(task.Expression))
+            if (task == null)
             {
-                throw new DomainValidationException("Task expression cannot be empty.");
+                return Result<TaskResult>.Fail("Task cannot be null.");
             }
 
-            var calculated = _mathEvaluator.Evaluate(task.Expression);
-
-            return new TaskResult
+            if (string.IsNullOrWhiteSpace(task.Expression))
             {
-                TaskId = task.Id.ToString(),
+                return Result<TaskResult>.Fail("Task expression cannot be empty.");
+            }
+
+            decimal calculated;
+            try
+            {
+                calculated = _mathEvaluator.Evaluate(task.Expression);
+            }
+            catch (DomainValidationException ex)
+            {
+                return Result<TaskResult>.Fail("Failed to evaluate expression: " + ex.Message);
+            }
+
+            var result = new TaskResult
+            {
+                XmlId = task.XmlId,
                 Expression = task.Expression,
                 ExpectedResult = task.ExpectedResult,
                 CalculatedResult = calculated,
                 IsCorrect = calculated == task.ExpectedResult
             };
+
+            return Result<TaskResult>.Ok(result);
         }
 
-        public decimal Evaluate(string expression)
+        public Result<decimal> Evaluate(string expression)
         {
             if (string.IsNullOrWhiteSpace(expression))
             {
-                throw new DomainValidationException("Expression cannot be empty.");
+                return Result<decimal>.Fail("Expression cannot be empty.");
             }
 
-            return _mathEvaluator.Evaluate(expression);
+            try
+            {
+                var value = _mathEvaluator.Evaluate(expression);
+                return Result<decimal>.Ok(value);
+            }
+            catch (DomainValidationException ex)
+            {
+                return Result<decimal>.Fail("Failed to evaluate expression: " + ex.Message);
+            }
         }
     }
 }

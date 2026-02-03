@@ -21,7 +21,8 @@ namespace StudentMath.Web.Pages.Teacher
         public async Task<IActionResult> OnGetAsync()
         {
             var teacherIdClaim = User.FindFirst("TeacherId")?.Value;
-            Students = await _studentService.GetStudentsByTeacherAsync(new Guid(teacherIdClaim!));
+            var result = await _studentService.GetStudentsByTeacherAsync(new Guid(teacherIdClaim!));
+            Students = result.Value;
 
             return Page();
         }

@@ -6,7 +6,6 @@ using StudentMath.Application.Interfaces;
 using StudentMath.Application.Services;
 using StudentMath.Infrastructure.Data;
 using StudentMath.Infrastructure.Identity;
-using StudentMath.Infrastructure.Math;
 using StudentMath.Infrastructure.Repositories;
 using StudentMath.Infrastructure.Services;
 using StudentMath.Infrastructure.Xml;
@@ -21,7 +20,7 @@ namespace StudentMath.Infrastructure
                 options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
 
             services.AddScoped<IExamGradingService, ExamGradingService>();
-            services.AddScoped<IMathEvaluator, MathEvaluator>();
+            services.AddScoped<IMathEvaluatorService, MathEvaluatorService>();
             services.AddScoped<IXmlExamParser, XmlExamParser>();
             services.AddScoped<IExamProcessingService, ExamProcessingService>();
             services.AddScoped<IStudentService, StudentService>();

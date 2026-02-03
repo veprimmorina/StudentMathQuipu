@@ -3,7 +3,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.13.35825.156
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QuipuTask", "QuipuTask\QuipuTask.csproj", "{AECF2AE4-759D-416D-8E5F-CE94572B130F}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StudentMath.Api", "QuipuTask\StudentMath.Api.csproj", "{AECF2AE4-759D-416D-8E5F-CE94572B130F}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StudentMath.Application", "StudentMath.Application\StudentMath.Application.csproj", "{23F30CB9-2FDF-4D67-91FE-ABB6E2D4186D}"
 EndProject
