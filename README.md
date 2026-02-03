@@ -126,3 +126,15 @@ POST /api/exams/upload
 </Teacher>
 ```
 
+## 🧪 How to Run the Project
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/your-username/studentmath.git
+
+# 2. Apply database migrations
+dotnet ef database update
+
+# 3. Run the solution
+dotnet run
+
