@@ -97,4 +97,31 @@ StudentMath
 ## 🌐 API Usage
 
 ### Upload & Preview Exams (No Persistence)
-**Endpoint:**  
+
+**Request Body:**
+```json
+{
+  "xmlContent": "2+3/6-4 = 0.5"
+},
+
+Example xml file:
+<Teacher ID="11111">
+  <Students>
+    <Student ID="12345">
+      <Exam Id="1">
+        <Task id="1">2+3/6-4 = 0.5</Task>
+        <Task id="2">6*2+3-4 = 11</Task>
+        <Task id="3">10-2*3+5 = 9</Task>
+      </Exam>
+    </Student>
+    <Student ID="54321">
+      <Exam Id="1">
+        <Task id="1">1+1 = 2</Task>
+        <Task id="2">5*2-3 = 7</Task>
+        <Task id="3">4/2+6 = 8</Task>
+      </Exam>
+    </Student>
+  </Students>
+</Teacher>
+
+
