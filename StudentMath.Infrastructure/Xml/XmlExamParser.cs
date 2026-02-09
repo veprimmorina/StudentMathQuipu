@@ -1,57 +1,123 @@
-﻿using StudentMath.Application.Interfaces;
-using StudentMath.Domain.Entities;
+﻿using StudentMath.Application.DTO.XML;
+using StudentMath.Application.Interfaces;
+using System.Globalization;
+using System.Xml;
 using System.Xml.Linq;
 
-namespace StudentMath.Infrastructure.Xml
+public sealed class XmlExamParser : IXmlExamParser
 {
-    public class XmlExamParser : IXmlExamParser
+    private readonly IXmlSchemaValidator _validator;
+
+    public XmlExamParser(IXmlSchemaValidator validator)
     {
-        public List<Student> Parse(string xmlContent)
+        _validator = validator;
+    }
+
+    public TeacherXmlDto Parse(string xmlContent)
+    {
+        if (string.IsNullOrWhiteSpace(xmlContent))
+            throw new XmlException("XML content cannot be empty.");
+
+        _validator.Validate(xmlContent);
+
+        var settings = new XmlReaderSettings
         {
-            var document = XDocument.Parse(xmlContent);
-            var students = new List<Student>();
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null
+        };
 
-            var studentElements = document.Descendants("Student");
+        using var reader = XmlReader.Create(new System.IO.StringReader(xmlContent), settings);
+        var doc = XDocument.Load(reader);
 
-            foreach (var studentElement in studentElements)
-            {
-                var student = new Student
-                {
-                    XmlId = int.Parse(studentElement.Attribute("ID")!.Value), 
-                    Name = $"Student {studentElement.Attribute("ID")!.Value}"
-                };
+        var teacherEl = doc.Root
+            ?? throw new XmlException("Root element missing in XML.");
 
-                foreach (var examElement in studentElement.Elements("Exam"))
-                {
-                    var exam = new Exam
-                    {
-                        XmlId = int.Parse(examElement.Attribute("Id")!.Value),
-                        ExamDate = DateTime.UtcNow,
-                        Student = student
-                    };
+        var teacherIdAttr = teacherEl.Attribute("ID")
+            ?? throw new XmlException("Teacher ID attribute missing.");
 
-                    foreach (var taskElement in examElement.Elements("Task"))
-                    {
-                        var taskText = taskElement.Value.Trim();
-                        var parts = taskText.Split('=');
+        var studentsEl = teacherEl.Element("Students")
+            ?? throw new XmlException("Students element missing.");
 
-                        var taskResult = new TaskResult
-                        {
-                            XmlId = int.Parse(taskElement.Attribute("id")!.Value),
-                            Expression = parts[0].Trim(),
-                            ExpectedResult = decimal.Parse(parts[1].Trim())
-                        };
+        var students = studentsEl.Elements("Student")
+            .Select(ParseStudent)
+            .ToList();
 
-                        exam.Tasks.Add(taskResult);
-                    }
+        var duplicateStudents = students.GroupBy(s => s.XmlId)
+            .FirstOrDefault(g => g.Count() > 1);
+        if (duplicateStudents != null)
+            throw new XmlException($"Duplicate Student ID '{duplicateStudents.Key}' in XML.");
 
-                    student.Exams.Add(exam);
-                }
+        return new TeacherXmlDto
+        {
+            XmlId = (int)teacherIdAttr,
+            Students = students
+        };
+    }
 
-                students.Add(student);
-            }
+    private static StudentXmlDto ParseStudent(XElement studentEl)
+    {
+        var idAttr = studentEl.Attribute("ID")
+            ?? throw new XmlException("Student ID attribute missing.");
 
-            return students;
-        }
+        var exams = studentEl.Elements("Exam")
+            .Select(ParseExam)
+            .ToList();
+
+        var duplicateExams = exams.GroupBy(e => e.XmlId)
+            .FirstOrDefault(g => g.Count() > 1);
+        if (duplicateExams != null)
+            throw new XmlException($"Duplicate Exam ID '{duplicateExams.Key}' for Student '{idAttr.Value}'.");
+
+        return new StudentXmlDto
+        {
+            XmlId = (int)idAttr,
+            Exams = exams
+        };
+    }
+
+    private static ExamXmlDto ParseExam(XElement examEl)
+    {
+        var idAttr = examEl.Attribute("Id")
+            ?? throw new XmlException("Exam ID attribute missing.");
+
+        var tasks = examEl.Elements("Task")
+            .Select(ParseTask)
+            .ToList();
+
+        var duplicateTasks = tasks.GroupBy(t => t.XmlId)
+            .FirstOrDefault(g => g.Count() > 1);
+        if (duplicateTasks != null)
+            throw new XmlException($"Duplicate Task ID '{duplicateTasks.Key}' in Exam '{idAttr.Value}'.");
+
+        return new ExamXmlDto
+        {
+            XmlId = (int)idAttr,
+            Tasks = tasks
+        };
+    }
+
+    private static TaskXmlDto ParseTask(XElement taskEl)
+    {
+        var idAttr = taskEl.Attribute("id")
+            ?? throw new XmlException("Task ID attribute missing.");
+
+        var raw = taskEl.Value.Trim();
+
+        var eqIndex = raw.LastIndexOf('=');
+        if (eqIndex <= 0 || eqIndex == raw.Length - 1)
+            throw new XmlException($"Invalid task format. Expected 'expression = result' but got '{raw}'.");
+
+        var expression = raw[..eqIndex].Trim();
+        var resultPart = raw[(eqIndex + 1)..].Trim();
+
+        if (!decimal.TryParse(resultPart, NumberStyles.Number, CultureInfo.InvariantCulture, out var expected))
+            throw new XmlException($"Invalid expected result '{resultPart}'.");
+
+        return new TaskXmlDto
+        {
+            XmlId = (int)idAttr,
+            Expression = expression,
+            ExpectedResult = expected
+        };
     }
 }

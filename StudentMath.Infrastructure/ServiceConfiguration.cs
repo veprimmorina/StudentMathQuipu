@@ -14,23 +14,28 @@ namespace StudentMath.Infrastructure
 {
     public static class ServiceCollectionExtensions
     {
-        public static IServiceCollection AddStudentMathServices(this IServiceCollection services, IConfiguration configuration)
+        public static IServiceCollection AddStudentMathServices(
+    this IServiceCollection services,
+    IConfiguration configuration)
         {
             services.AddDbContext<StudentMathDbContext>(options =>
                 options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
 
-            services.AddScoped<IExamGradingService, ExamGradingService>();
-            services.AddScoped<IMathEvaluatorService, MathEvaluatorService>();
+            services.AddScoped<IXmlSchemaValidator, XmlSchemaValidator>();
             services.AddScoped<IXmlExamParser, XmlExamParser>();
+
             services.AddScoped<IExamProcessingService, ExamProcessingService>();
+            services.AddScoped<IExamGradingService, ExamGradingService>();
+            services.AddScoped<ITaskGradingService, TaskGradingService>();
+            services.AddScoped<IMathEvaluatorService, MathEvaluatorService>();
             services.AddScoped<IStudentService, StudentService>();
             services.AddScoped<IAuthService, AuthService>();
-            services.AddScoped<ITaskGradingService, TaskGradingService>();
 
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
             services.AddScoped<IStudentRepository, StudentRepository>();
 
-            services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, AppUserClaimsPrincipalFactory>();
+            services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>,
+                AppUserClaimsPrincipalFactory>();
 
             return services;
         }

@@ -1,9 +1,9 @@
-﻿using StudentMath.Domain.Entities;
+﻿using StudentMath.Application.DTO.XML;
 
 namespace StudentMath.Application.Interfaces
 {
     public interface IXmlExamParser
     {
-        List<Student> Parse(string xmlContent);
+        TeacherXmlDto Parse(string xmlContent);
     }
 }

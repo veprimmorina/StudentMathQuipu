@@ -27,5 +27,12 @@ namespace StudentMath.Infrastructure.Repositories
                 .OrderByDescending(s => s.XmlId)
                 .ToListAsync();
         }
+
+        public async Task<List<Student>> GetByXmlIdsAsync(List<int> xmlIds)
+        {
+            return await _dbSet
+                .Where(x => xmlIds.Contains(x.XmlId))
+                .ToListAsync();
+        }
     }
 }

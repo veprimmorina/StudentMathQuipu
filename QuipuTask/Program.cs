@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using StudentMath.Infrastructure;
 using StudentMath.Infrastructure.Data;
 using StudentMath.Infrastructure.Identity;
+using StudentMath.Infrastructure.Xml;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +18,8 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddDefaultTokenProviders();
 
 builder.Services.AddStudentMathServices(builder.Configuration);
+builder.Services.Configure<XmlSchemaOptions>(
+    builder.Configuration.GetSection("XmlSchema"));
 
 var app = builder.Build();
 

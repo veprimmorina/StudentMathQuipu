@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+	<!-- Root element -->
+	<xs:element name="Teacher">
+		<xs:complexType>
+			<xs:sequence>
+				<!-- Students container -->
+				<xs:element name="Students">
+					<xs:complexType>
+						<xs:sequence>
+							<!-- Student element -->
+							<xs:element name="Student" maxOccurs="unbounded">
+								<xs:complexType>
+									<xs:sequence>
+										<!-- Exam element -->
+										<xs:element name="Exam" maxOccurs="unbounded">
+											<xs:complexType>
+												<xs:sequence>
+													<!-- Task element -->
+													<xs:element name="Task" maxOccurs="unbounded">
+														<xs:complexType>
+															<xs:simpleContent>
+																<xs:extension base="xs:string">
+																	<xs:attribute name="id" type="xs:int" use="required"/>
+																</xs:extension>
+															</xs:simpleContent>
+														</xs:complexType>
+													</xs:element>
+												</xs:sequence>
+												<xs:attribute name="Id" type="xs:int" use="required"/>
+											</xs:complexType>
+										</xs:element>
+									</xs:sequence>
+									<xs:attribute name="ID" type="xs:int" use="required"/>
+								</xs:complexType>
+							</xs:element>
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+			</xs:sequence>
+			<xs:attribute name="ID" type="xs:int" use="required"/>
+		</xs:complexType>
+	</xs:element>
+
+</xs:schema>
