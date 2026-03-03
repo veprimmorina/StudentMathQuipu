@@ -19,16 +19,11 @@ namespace StudentMath.Infrastructure
             services.AddDbContext<StudentMathDbContext>(options =>
                 options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
 
-            services.AddScoped<IExamGradingService, ExamGradingService>();
-            services.AddScoped<IMathEvaluatorService, MathEvaluatorService>();
-            services.AddScoped<IXmlExamParser, XmlExamParser>();
-            services.AddScoped<IExamProcessingService, ExamProcessingService>();
-            services.AddScoped<IStudentService, StudentService>();
-            services.AddScoped<IAuthService, AuthService>();
-            services.AddScoped<ITaskGradingService, TaskGradingService>();
-
-            services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
-            services.AddScoped<IStudentRepository, StudentRepository>();
+            services.Scan(scan => scan
+                .FromAssemblies(typeof(IExamGradingService).Assembly, typeof(StudentMathDbContext).Assembly)
+                .AddClasses()
+                .AsImplementedInterfaces()
+                .WithScopedLifetime());
 
             services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, AppUserClaimsPrincipalFactory>();
 

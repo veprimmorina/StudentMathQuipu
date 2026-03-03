@@ -15,32 +15,33 @@ namespace StudentMath.Application.Services
         private readonly IGenericRepository<Student> _studentRepo;
         private readonly IGenericRepository<Exam> _examRepo;
         private readonly ILogger<ExamProcessingService> _logger;
+        private readonly IUnitOfWork _unitOfWork;
 
         public ExamProcessingService(
             IXmlExamParser xmlParser,
             IExamGradingService gradingService,
             IGenericRepository<Student> studentRepo,
             IGenericRepository<Exam> examRepo,
-            ILogger<ExamProcessingService> logger)
+            ILogger<ExamProcessingService> logger,
+            IUnitOfWork unitOfWork)
         {
             _xmlParser = xmlParser;
             _gradingService = gradingService;
             _studentRepo = studentRepo;
             _examRepo = examRepo;
             _logger = logger;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<Result<List<ExamResultDto>>> ProcessXml(string xmlContent, Guid? teacherId, ExamProcessingMode mode)
         {
-            try
-            {
                 _logger.LogInformation("Starting XML processing.");
 
                 var studentsFromXml = _xmlParser.Parse(xmlContent);
                 var examEntities = new List<Exam>();
                 var newStudents = new List<Student>();
                 var newExams = new List<Exam>();
-
+                
                 var studentsFromDb = new Dictionary<int, Student>();
                 if (mode == ExamProcessingMode.Persist)
                 {
@@ -55,7 +56,7 @@ namespace StudentMath.Application.Services
 
                 foreach (var studentXml in studentsFromXml)
                 {
-                    var student = EnsureStudentExists(studentXml, teacherId, mode, studentsFromDb, newStudents);
+                    var student = EnsureStudentExists(studentXml.XmlId, teacherId, mode, studentsFromDb, newStudents);
                     studentsFromDb[studentXml.XmlId] = student;
                 }
 
@@ -78,29 +79,23 @@ namespace StudentMath.Application.Services
                 if (mode == ExamProcessingMode.Persist)
                 {
                     await PersistAsync(newStudents, newExams);
-                    _logger.LogInformation("Saved {NewStudents} students and {NewExams} exams to database.", newStudents.Count, newExams.Count);
+                    _logger.LogInformation($"Saved {newStudents.Count} students and {newExams.Count} exams to database.");
                 }
 
                 _logger.LogInformation("Finished XML processing.");
                 return Result<List<ExamResultDto>>.Ok(examEntities.Select(MapExamToDto).ToList());
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Unexpected error while processing XML.");
-                return Result<List<ExamResultDto>>.Fail("An unexpected error occurred while processing the exam XML.");
-            }
         }
 
         #region Private Helpers
 
         private Student EnsureStudentExists(
-            dynamic studentXml,
+            int studentXmlId,
             Guid? teacherId,
             ExamProcessingMode mode,
             Dictionary<int, Student> studentsFromDb,
             List<Student> newStudents)
         {
-            if (studentsFromDb.TryGetValue(studentXml.XmlId, out Student student))
+            if (studentsFromDb.TryGetValue(studentXmlId, out Student student))
             {
                 return student;
             }
@@ -108,9 +103,9 @@ namespace StudentMath.Application.Services
             student = new Student
             {
                 Id = Guid.NewGuid(),
-                XmlId = studentXml.XmlId,
-                Name = $"Student {studentXml.XmlId}",
-                TeacherId = teacherId.Value
+                XmlId = studentXmlId,
+                Name = $"Student {studentXmlId}",
+                TeacherId = teacherId ?? Guid.Empty
             };
 
             if (mode == ExamProcessingMode.Persist)
@@ -186,18 +181,28 @@ namespace StudentMath.Application.Services
 
         private async Task PersistAsync(List<Student> newStudents, List<Exam> newExams)
         {
-            if (newStudents.Count > 0)
-            {
-                await _studentRepo.AddRangeAsync(newStudents);
-            }
+            await _unitOfWork.BeginTransaction();
 
-            if (newExams.Count > 0)
+            try
             {
-                await _examRepo.AddRangeAsync(newExams);
-            }
+                if (newStudents.Count > 0)
+                {
+                    await _studentRepo.AddRangeAsync(newStudents);
+                }
 
-            await _studentRepo.SaveChangesAsync();
-            await _examRepo.SaveChangesAsync();
+                if (newExams.Count > 0)
+                {
+                    await _examRepo.AddRangeAsync(newExams);
+                }
+
+                await _unitOfWork.SaveChanges();
+                await _unitOfWork.CommitTransaction();
+            }
+            catch
+            {
+                await _unitOfWork.RollBackTransaction();
+                throw;
+            }
         }
 
         private ExamResultDto MapExamToDto(Exam exam)
